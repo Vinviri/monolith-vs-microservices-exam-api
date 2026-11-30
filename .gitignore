@@ -1,0 +1,13 @@
+# Dependencies
+node_modules/
+
+# Local secrets (use .env.example as the template)
+.env
+
+# Logs
+*.log
+npm-debug.log*
+
+# Raw JMeter output (large); only summary CSVs are committed
+*.jtl
+results/raw/

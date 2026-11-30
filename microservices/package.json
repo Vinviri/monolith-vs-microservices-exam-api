@@ -1,0 +1,24 @@
+{
+  "name": "skripsi_microservices",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "setup": "node --env-file=.env auth-service/setup.js && node --env-file=.env soal-service/setup.js && node --env-file=.env ujian-service/setup.js && node --env-file=.env penilaian-service/setup.js",
+    "start": "concurrently \"node --env-file=.env auth-service/server.js\" \"node --env-file=.env soal-service/server.js\" \"node --env-file=.env ujian-service/server.js\" \"node --env-file=.env penilaian-service/server.js\" \"node api-gateway/server.js\""
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Vinviri/monolith-vs-microservices-exam-api.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/Vinviri/monolith-vs-microservices-exam-api/issues"
+  },
+  "homepage": "https://github.com/Vinviri/monolith-vs-microservices-exam-api#readme",
+  "dependencies": {
+    "concurrently": "^9.2.1"
+  }
+}

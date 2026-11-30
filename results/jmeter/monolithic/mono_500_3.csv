@@ -1,0 +1,3 @@
+Label,# Samples,Average,Min,Max,Std. Dev.,Error %,Throughput,Received KB/sec,Sent KB/sec,Avg. Bytes
+HTTP Request,500,10,5,83,11.36,0.000%,249.37656,78.42,115.68,322.0
+TOTAL,500,10,5,83,11.36,0.000%,249.37656,78.42,115.68,322.0

@@ -1,0 +1,37 @@
+# Monolithic architecture: one Express app and one PostgreSQL database.
+# Usage: copy .env.example to .env, set the values, then run `docker compose up --build`.
+
+services:
+  db:
+    image: postgres:15
+    container_name: db-monolithic
+    environment:
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      POSTGRES_DB: ${DB_NAME:-ujian_online}
+    ports:
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: always
+
+  app:
+    build: .
+    container_name: app-monolithic
+    environment:
+      PORT: 3000
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      DB_NAME: ${DB_NAME:-ujian_online}
+      SEED_USER_PASSWORD: ${SEED_USER_PASSWORD:?Set SEED_USER_PASSWORD in .env}
+    command: sh -c "node setup.js && node server.js"
+    ports:
+      - "3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy

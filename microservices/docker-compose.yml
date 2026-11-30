@@ -1,0 +1,132 @@
+# Microservices architecture: API gateway + 4 services, each with its own PostgreSQL database.
+# Usage: copy .env.example to .env, set the values, then run `docker compose up --build`.
+
+x-db-healthcheck: &db-healthcheck
+  test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+  interval: 5s
+  timeout: 5s
+  retries: 10
+
+x-db-credentials: &db-credentials
+  POSTGRES_USER: ${DB_USER:-postgres}
+  POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+
+x-service-db-env: &service-db-env
+  DB_USER: ${DB_USER:-postgres}
+  DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+  DB_PORT: 5432
+
+services:
+  auth_db:
+    image: postgres:15
+    container_name: db-auth
+    environment:
+      <<: *db-credentials
+      POSTGRES_DB: auth_db
+    ports:
+      - "5434:5432"
+    healthcheck: *db-healthcheck
+    restart: always
+
+  soal_db:
+    image: postgres:15
+    container_name: db-soal
+    environment:
+      <<: *db-credentials
+      POSTGRES_DB: soal_db
+    ports:
+      - "5435:5432"
+    healthcheck: *db-healthcheck
+    restart: always
+
+  ujian_db:
+    image: postgres:15
+    container_name: db-ujian
+    environment:
+      <<: *db-credentials
+      POSTGRES_DB: ujian_db
+    ports:
+      - "5436:5432"
+    healthcheck: *db-healthcheck
+    restart: always
+
+  penilaian_db:
+    image: postgres:15
+    container_name: db-penilaian
+    environment:
+      <<: *db-credentials
+      POSTGRES_DB: penilaian_db
+    ports:
+      - "5437:5432"
+    healthcheck: *db-healthcheck
+    restart: always
+
+  auth-service:
+    build: ./auth-service
+    container_name: auth-service
+    environment:
+      <<: *service-db-env
+      PORT: 3001
+      DB_HOST: auth_db
+      DB_NAME: auth_db
+      SEED_USER_PASSWORD: ${SEED_USER_PASSWORD:?Set SEED_USER_PASSWORD in .env}
+    command: sh -c "node setup.js && node server.js"
+    depends_on:
+      auth_db:
+        condition: service_healthy
+
+  soal-service:
+    build: ./soal-service
+    container_name: soal-service
+    environment:
+      <<: *service-db-env
+      PORT: 3002
+      DB_HOST: soal_db
+      DB_NAME: soal_db
+    command: sh -c "node setup.js && node server.js"
+    depends_on:
+      soal_db:
+        condition: service_healthy
+
+  ujian-service:
+    build: ./ujian-service
+    container_name: ujian-service
+    environment:
+      <<: *service-db-env
+      PORT: 3003
+      DB_HOST: ujian_db
+      DB_NAME: ujian_db
+    command: sh -c "node setup.js && node server.js"
+    depends_on:
+      ujian_db:
+        condition: service_healthy
+
+  penilaian-service:
+    build: ./penilaian-service
+    container_name: penilaian-service
+    environment:
+      <<: *service-db-env
+      PORT: 3004
+      DB_HOST: penilaian_db
+      DB_NAME: penilaian_db
+    command: sh -c "node setup.js && node server.js"
+    depends_on:
+      penilaian_db:
+        condition: service_healthy
+
+  api-gateway:
+    build: ./api-gateway
+    container_name: api-gateway
+    environment:
+      PORT: 3000
+      AUTH_SERVICE_URL: http://auth-service:3001
+      SOAL_SERVICE_URL: http://soal-service:3002
+      UJIAN_SERVICE_URL: http://ujian-service:3003
+      PENILAIAN_SERVICE_URL: http://penilaian-service:3004
+    ports:
+      - "3000:3000"
+    depends_on:
+      - auth-service
+      - soal-service
+      - ujian-service
+      - penilaian-service
